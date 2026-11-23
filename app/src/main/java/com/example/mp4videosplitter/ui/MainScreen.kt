@@ -1,0 +1,353 @@
+package com.example.mp4videosplitter.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.mp4videosplitter.media.SplitPlanCalculator
+import com.example.mp4videosplitter.model.MainUiState
+import com.example.mp4videosplitter.model.PlanResult
+import com.example.mp4videosplitter.model.SplitMode
+import com.example.mp4videosplitter.model.SplitSettings
+import com.example.mp4videosplitter.model.VideoInfo
+import com.example.mp4videosplitter.util.TimeFormatter
+
+@Composable
+fun MainScreen(
+    state: MainUiState,
+    onChooseVideo: () -> Unit,
+    onStartSplit: (SplitSettings) -> Unit,
+    onCancelSplit: () -> Unit,
+    onReset: () -> Unit
+) {
+    var settings by remember { mutableStateOf(SplitSettings()) }
+    var showCancelDialog by remember { mutableStateOf(false) }
+    val info = when (state) {
+        is MainUiState.Ready -> state.info
+        is MainUiState.Running -> state.info
+        is MainUiState.Completed -> state.info
+        is MainUiState.Cancelled -> state.info
+        is MainUiState.Failed -> state.info
+        else -> null
+    }
+    val isRunning = state is MainUiState.Running
+    LaunchedEffect(info?.uri) {
+        if (info != null) {
+            val maxSeconds = maxOf(1, (info.durationUs / 1_000_000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            if (settings.intervalSeconds > maxSeconds) {
+                settings = settings.copy(intervalSeconds = maxSeconds)
+            }
+        }
+    }
+    val planResult = remember(info, settings) {
+        info?.let { SplitPlanCalculator.calculate(it, settings) }
+    }
+
+    if (showCancelDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelDialog = false },
+            title = { Text("確定取消影片切割嗎？") },
+            text = { Text("已完成的片段將會保留，尚未完成的片段將會刪除。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCancelDialog = false
+                    onCancelSplit()
+                }) { Text("確定取消") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelDialog = false }) { Text("繼續切割") }
+            }
+        )
+    }
+
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { scaffoldPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(scaffoldPadding), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Header()
+
+                when {
+                    state is MainUiState.Empty -> EmptyPanel(onChooseVideo)
+                    state is MainUiState.LoadingVideo -> LoadingPanel()
+                    info != null -> {
+                        VideoPlayer(info)
+                        VideoInfoPanel(info)
+
+                        if (!info.hasAudio) {
+                            MessageCard(
+                                title = "來源沒有音訊軌道",
+                                message = "輸出片段將只包含影片，不會額外建立音訊。",
+                                isError = false
+                            )
+                        }
+
+                        SplitModePanel(
+                            settings = settings,
+                            durationUs = info.durationUs,
+                            enabled = !isRunning && state !is MainUiState.Completed,
+                            onSettingsChange = { settings = it }
+                        )
+
+                        if (planResult is PlanResult.Success) {
+                            PlanSummary(info, settings, planResult)
+                        } else if (planResult is PlanResult.Failure) {
+                            MessageCard("無法建立切割計畫", planResult.reason, isError = true)
+                        }
+
+                        when (state) {
+                            is MainUiState.Running -> {
+                                SplitProgressPanel(state.progress)
+                                OutlinedButton(
+                                    onClick = { showCancelDialog = true },
+                                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                                    enabled = true
+                                ) { Text("取消切割") }
+                            }
+                            is MainUiState.Completed -> {
+                                MessageCard(
+                                    title = "影片切割完成！",
+                                    message = "成功輸出 ${state.successCount} 支影片\n儲存位置：Movies/VideoSplitter/",
+                                    isError = false
+                                )
+                                OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
+                                    Text("返回待切割狀態")
+                                }
+                            }
+                            is MainUiState.Cancelled -> {
+                                MessageCard(
+                                    title = "已取消切割",
+                                    message = "已保留 ${state.successCount} 支完成的影片，未完成的片段已清除。",
+                                    isError = false
+                                )
+                            }
+                            is MainUiState.Failed -> {
+                                MessageCard(
+                                    title = if (state.successCount > 0) "切割中止（部分完成）" else "切割失敗",
+                                    message = buildString {
+                                        append(state.message)
+                                        if (state.successCount > 0) append("\n已保留 ${state.successCount} 支成功輸出的影片。")
+                                    },
+                                    isError = true
+                                )
+                            }
+                            else -> Unit
+                        }
+
+                        if (!isRunning && state !is MainUiState.Completed && planResult is PlanResult.Success) {
+                            Button(
+                                onClick = { onStartSplit(settings) },
+                                modifier = Modifier.fillMaxWidth().height(58.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                enabled = true,
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                            ) {
+                                Text(
+                                    if (state is MainUiState.Cancelled || state is MainUiState.Failed) "重新開始切割" else "開始切割",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                settings = SplitSettings()
+                                onChooseVideo()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isRunning
+                        ) { Text("更換影片") }
+                    }
+                    state is MainUiState.Failed -> {
+                        MessageCard("無法載入影片", state.message, isError = true)
+                        Button(onClick = onChooseVideo, modifier = Modifier.fillMaxWidth()) { Text("重新選擇影片") }
+                    }
+                }
+
+                Text(
+                    "輸出位置：Movies/VideoSplitter/",
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header() {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text("MP4 Video Splitter", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("快速分割 MP4，保留原始影音串流", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun EmptyPanel(onChooseVideo: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 42.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Outlined.Movie,
+                    contentDescription = null,
+                    modifier = Modifier.padding(22.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text("選擇要切割的影片", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "匯入一支 MP4 影片，即可依段數均分或指定每段時長。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = onChooseVideo, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                Text("選擇影片")
+            }
+            Text("支援 H.264 / H.265 + AAC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun LoadingPanel() {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            CircularProgressIndicator()
+            Text("正在分析影片與關鍵影格…", style = MaterialTheme.typography.bodyLarge)
+            Text("長影片可能需要較長的分析時間。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun VideoInfoPanel(info: VideoInfo) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(info.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text("影片資訊", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            InfoRow("總長度", TimeFormatter.formatUs(info.durationUs))
+            InfoRow("解析度", "${info.width} × ${info.height}")
+            InfoRow("影片編碼", if (info.videoMime == "video/hevc") "H.265 / HEVC" else "H.264 / AVC")
+            InfoRow("幀率", info.frameRate?.let { "%.2f fps".format(it) } ?: "來源未提供")
+            InfoRow("音訊", if (info.hasAudio) info.audioMimeTypes.joinToString { "AAC" } else "無音訊")
+            InfoRow("方向", "${info.rotationDegrees}°")
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun PlanSummary(info: VideoInfo, settings: SplitSettings, result: PlanResult.Success) {
+    val plan = result.plan
+    val segmentCount = plan.segments.size
+    val mainDuration = when (settings.mode) {
+        SplitMode.EQUAL_PARTS -> info.durationUs / segmentCount
+        SplitMode.FIXED_INTERVAL -> settings.intervalSeconds.toLong() * 1_000_000L
+    }
+    val lastDuration = plan.segments.lastOrNull()?.durationUs ?: 0L
+    val showRemainder = settings.mode == SplitMode.FIXED_INTERVAL &&
+        segmentCount > 1 && lastDuration < mainDuration - 100_000L
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("預計輸出 ${segmentCount} 支影片", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            when (settings.mode) {
+                SplitMode.EQUAL_PARTS -> Text("每段理想時長約 ${TimeFormatter.formatUs(mainDuration)}")
+                SplitMode.FIXED_INTERVAL -> Text("每段設定 ${TimeFormatter.formatSeconds(settings.intervalSeconds)}")
+            }
+            if (showRemainder) Text("最後一段約 ${TimeFormatter.formatUs(lastDuration)}")
+            if (plan.alignedBoundaryTimesUs.isNotEmpty()) {
+                Text(
+                    "切割位置已依來源關鍵影格調整。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(title: String, message: String, isError: Boolean) {
+    val container = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface
+    val content = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = container)
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = content)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = content)
+        }
+    }
+}

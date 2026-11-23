@@ -1,0 +1,27 @@
+MP4 Video Splitter 1.0.0 - Build environment status
+Checked: 2026-11-11 (UTC+08:00)
+
+Environment detected:
+- Java: OpenJDK 21.0.12
+- Android SDK: ANDROID_HOME and ANDROID_SDK_ROOT are unset
+- sdkmanager: not found
+- Gradle executable: not found
+- android.jar: not found in the searched runtime paths
+- Android Gradle Plugin / Kotlin Gradle Plugin caches: not available in the searched runtime paths
+- Outbound DNS/network: unavailable (temporary failure resolving dl.google.com and services.gradle.org)
+
+Build result:
+- Gradle Sync: NOT RUN
+- :app:assembleDebug: NOT RUN
+- Unit tests under Gradle: NOT RUN
+- APK generated: NO
+- APK install test: NOT RUN
+- Android device/emulator test: NOT RUN
+- Actual MP4 split test: NOT RUN
+
+Checks completed locally:
+- Pure Kotlin split-plan calculator compiled with the installed Kotlin 1.9 compiler.
+- Seven requested split-plan scenarios passed in a standalone check.
+- Time formatting and filename collision formatting checks passed.
+
+This file deliberately records the missing build prerequisites rather than claiming a successful Android build.
