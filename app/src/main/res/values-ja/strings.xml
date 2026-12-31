@@ -1,4 +1,11 @@
 <resources>
+    <string name="settings_title">設定</string>
+    <string name="back">戻る</string>
+    <string name="appearance">外観</string>
+    <string name="language">言語</string>
+    <string name="follow_system">システムに合わせる</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
     <string name="create_output">Movies/VideoSplitter にファイルを作成できません。</string>
     <string name="write_output">出力ファイルに書き込めません。</string>
     <string name="no_filename">使用できるファイル名がありません。保存先を確認してください。</string>

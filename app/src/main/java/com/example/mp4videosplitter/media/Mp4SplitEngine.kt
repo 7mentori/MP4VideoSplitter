@@ -22,8 +22,7 @@ import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import kotlin.math.max
 
-class Mp4SplitEngine(context: Context) {
-    private val appContext = context.applicationContext
+class Mp4SplitEngine(private val appContext: Context) {
     private val exporter = MediaStoreExporter(appContext)
 
     suspend fun split(

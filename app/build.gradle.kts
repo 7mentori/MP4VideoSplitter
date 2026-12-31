@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.mp4videosplitter"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.0-beta.3"
+        versionCode = 5
+        versionName = "1.1.0-beta.4"
         manifestPlaceholders["appLabel"] = "MP4 Video Splitter"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

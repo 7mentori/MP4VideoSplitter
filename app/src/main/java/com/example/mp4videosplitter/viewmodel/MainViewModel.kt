@@ -1,6 +1,7 @@
 package com.example.mp4videosplitter.viewmodel
 
 import com.example.mp4videosplitter.R
+import com.example.mp4videosplitter.AppPreferences
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -28,7 +29,7 @@ import kotlinx.coroutines.launch
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val reader = VideoInfoReader()
     private val exporter = MediaStoreExporter(application.applicationContext)
-    private val engine = Mp4SplitEngine(application.applicationContext)
+    private val preferences = AppPreferences(application)
 
     private val _uiState = MutableStateFlow<MainUiState>(MainUiState.Empty)
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -38,6 +39,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var splitJob: Job? = null
 
     fun loadVideo(uri: Uri) {
+        val context = preferences.mediaContext()
         currentInfo = null
         loadJob?.cancel()
         splitJob?.cancel()
@@ -49,7 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 withContext(Dispatchers.IO) {
                     runCatching { exporter.cleanupAbandonedPendingFiles() }
                 }
-                val info = reader.read(getApplication(), uri)
+                val info = reader.read(context, uri)
                 currentInfo = info
                 _uiState.value = MainUiState.Ready(info)
             } catch (cancel: CancellationException) {
@@ -58,8 +60,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.value = MainUiState.Failed(
                     info = null,
                     message = when (e) {
-                        is VideoFormatException -> e.message ?: getApplication<Application>().getString(R.string.unsupported)
-                        else -> getApplication<Application>().getString(R.string.read_error, e.message ?: getApplication<Application>().getString(R.string.unknown))
+                        is VideoFormatException -> e.message ?: context.getString(R.string.unsupported)
+                        else -> context.getString(R.string.read_error, e.message ?: context.getString(R.string.unknown))
                     }
                 )
             }
@@ -69,11 +71,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startSplitting(settings: SplitSettings) {
         val info = currentInfo ?: return
         if (splitJob?.isActive == true) return
+        val context = preferences.mediaContext()
 
         val plan = when (val result = SplitPlanCalculator.calculate(info, settings)) {
             is PlanResult.Success -> result.plan
             is PlanResult.Failure -> {
-                _uiState.value = MainUiState.Failed(info, getApplication<Application>().getString(result.reason))
+                _uiState.value = MainUiState.Failed(info, context.getString(result.reason))
                 return
             }
         }
@@ -81,10 +84,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         splitJob = viewModelScope.launch {
             _uiState.value = MainUiState.Running(
                 info,
-                SplitProgress(totalSegments = plan.segments.size, message = getApplication<Application>().getString(R.string.preparing))
+                SplitProgress(totalSegments = plan.segments.size, message = context.getString(R.string.preparing))
             )
             try {
-                val result = engine.split(info, plan) { progress ->
+                val result = Mp4SplitEngine(context).split(info, plan) { progress ->
                     _uiState.value = MainUiState.Running(info, progress)
                 }
                 _uiState.value = MainUiState.Completed(info, result.successCount)
@@ -95,13 +98,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Mp4SplitException) {
                 _uiState.value = MainUiState.Failed(
                     info = info,
-                    message = e.message ?: getApplication<Application>().getString(R.string.failed),
+                    message = e.message ?: context.getString(R.string.failed),
                     successCount = e.completedCount
                 )
             } catch (e: Exception) {
                 _uiState.value = MainUiState.Failed(
                     info = info,
-                    message = getApplication<Application>().getString(R.string.split_error, e.message ?: getApplication<Application>().getString(R.string.unknown))
+                    message = context.getString(R.string.split_error, e.message ?: context.getString(R.string.unknown))
                 )
             }
         }

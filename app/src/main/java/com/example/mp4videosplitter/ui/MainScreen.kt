@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -73,6 +75,7 @@ private val settingsSaver = listSaver<SplitSettings, Any>(
 @Composable
 fun MainScreen(
     state: MainUiState,
+    onSettings: () -> Unit,
     onChooseVideo: () -> Unit,
     onStartSplit: (SplitSettings) -> Unit,
     onCancelSplit: () -> Unit,
@@ -130,7 +133,7 @@ fun MainScreen(
                     .padding(horizontal = 16.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Header()
+                Header(onSettings)
 
                 when {
                     state is MainUiState.Empty -> EmptyPanel(onChooseVideo)
@@ -243,7 +246,7 @@ fun MainScreen(
 }
 
 @Composable
-private fun Header() {
+private fun Header(onSettings: () -> Unit) {
     Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(shape = RoundedCornerShape(14.dp)) {
             Box(Modifier.size(44.dp)) {
@@ -251,8 +254,11 @@ private fun Header() {
                 Image(painterResource(R.drawable.launcher_foreground), null, Modifier.fillMaxSize().scale(1.18f))
             }
         }
-        Text("MP4 Video Splitter", Modifier.padding(start = 12.dp),
+        Text("MP4 Video Splitter", Modifier.weight(1f).padding(horizontal = 12.dp),
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        FilledTonalIconButton(onClick = onSettings) {
+            Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title))
+        }
     }
 }
 

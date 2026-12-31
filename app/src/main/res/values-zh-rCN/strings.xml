@@ -1,4 +1,11 @@
 <resources>
+    <string name="settings_title">设置</string>
+    <string name="back">返回</string>
+    <string name="appearance">外观</string>
+    <string name="language">语言</string>
+    <string name="follow_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="create_output">无法在 Movies/VideoSplitter 中创建文件。</string>
     <string name="write_output">无法打开输出文件进行写入。</string>
     <string name="no_filename">找不到可用的文件名，请检查输出文件夹。</string>
