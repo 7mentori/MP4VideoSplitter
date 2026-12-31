@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="MP4 Video Splitter"
+        android:label="${appLabel}"
         android:supportsRtl="true"
         android:theme="@style/Theme.MP4VideoSplitter">
         <activity

@@ -2,14 +2,20 @@
 
 繁體中文 Android MP4 影片分割工具。此專案依照需求採用 Android 原生 `MediaExtractor` + `MediaMuxer` 串流複製，不進行影片或音訊重新編碼。
 
+## 預覽版
+
+GitHub Pre-release 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預覽版使用獨立套件名稱 `com.example.mp4videosplitter.preview` 與本機測試簽章，可與 v1.0.1 共存。兩者都輸出至 `Movies/VideoSplitter/`。
+
+使用 `gradle :app:assemblePreview` 建置預覽版。正式版使用 `:app:assembleRelease`，簽章設定從使用者的 `~/.gradle/gradle.properties` 讀取 `MP4SPLITTER_STORE_FILE`、`MP4SPLITTER_STORE_PASSWORD`、`MP4SPLITTER_KEY_ALIAS`、`MP4SPLITTER_KEY_PASSWORD`。請勿將金鑰或密碼提交到版本庫。
+
 ## 專案資訊
 
 | 項目 | 版本 / 設定 |
 |---|---|
-| App | MP4 Video Splitter 1.0.0 |
+| App | MP4 Video Splitter 1.1.0-beta.1 |
 | Kotlin | 2.4.21 |
 | Android Gradle Plugin | 9.3.1 |
-| Gradle | 9.5.0 |
+| Gradle | 9.7.0 |
 | Compose BOM | 2026.09.00 |
 | AndroidX Media3 | 1.11.1 |
 | Lifecycle | 2.11.0 |
@@ -20,6 +26,8 @@
 
 ## 功能
 
+- 以淺色介面為主，跟隨 Android 系統切換深色模式。
+- 點選檔名可展開影片資訊，切割前可在時間軸查看各段相對長度。
 - 使用 Android Storage Access Framework 選取單一 `video/mp4`。
 - Media3 ExoPlayer 預覽影片，只提供播放及暫停。
 - 讀取影片軌道、編碼、解析度、幀率、方向、時長及關鍵影格時間。

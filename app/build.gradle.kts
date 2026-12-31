@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -12,8 +11,9 @@ android {
         applicationId = "com.example.mp4videosplitter"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0-beta.1"
+        manifestPlaceholders["appLabel"] = "MP4 Video Splitter"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -26,17 +26,35 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    val releasePassword = providers.gradleProperty("MP4SPLITTER_STORE_PASSWORD").orNull
+    if (releasePassword != null) {
+        signingConfigs.create("release") {
+            storeFile = file(providers.gradleProperty("MP4SPLITTER_STORE_FILE").get())
+            storePassword = releasePassword
+            keyAlias = providers.gradleProperty("MP4SPLITTER_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("MP4SPLITTER_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".preview"
+            manifestPlaceholders["appLabel"] = "MP4 Splitter Beta"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 

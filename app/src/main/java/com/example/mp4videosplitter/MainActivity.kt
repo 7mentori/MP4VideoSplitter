@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         // This app is intentionally foreground-only. Cancelling here removes the
         // current pending segment while preserving already published segments.
-        if (::viewModel.isInitialized) viewModel.cancelSplitting()
+        // A system theme change recreates the activity while the app stays in front.
+        if (!isChangingConfigurations && ::viewModel.isInitialized) viewModel.cancelSplitting()
         super.onStop()
     }
 }

@@ -15,7 +15,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,7 +106,9 @@ fun VideoPlayer(info: VideoInfo, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(aspect),
+                    .heightIn(max = 330.dp)
+                    .aspectRatio(aspect)
+                    .background(Color.Black),
                 contentAlignment = Alignment.Center
             ) {
                 AndroidView(
@@ -126,7 +131,7 @@ fun VideoPlayer(info: VideoInfo, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
+                    FilledIconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (isPlaying) "暫停" else "播放"

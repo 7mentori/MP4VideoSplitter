@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.MP4VideoSplitter" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#BFC3FF</item>
+        <item name="android:windowBackground">#101221</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#101221</item>
+        <item name="android:navigationBarColor">#101221</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
