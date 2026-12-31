@@ -16,5 +16,5 @@ data class SplitPlan(
 
 sealed interface PlanResult {
     data class Success(val plan: SplitPlan) : PlanResult
-    data class Failure(val reason: String) : PlanResult
+    data class Failure(@androidx.annotation.StringRes val reason: Int) : PlanResult
 }

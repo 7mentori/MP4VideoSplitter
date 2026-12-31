@@ -1,5 +1,6 @@
 package com.example.mp4videosplitter.media
 
+import com.example.mp4videosplitter.R
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -36,7 +37,7 @@ class Mp4SplitEngine(context: Context) {
             val pending = try {
                 exporter.createPending(info.displayName, segment.index)
             } catch (e: Exception) {
-                throw Mp4SplitException("建立第 ${segment.index} 段輸出檔案失敗：${e.message}", completedNames.size, e)
+                throw Mp4SplitException(appContext.getString(R.string.create_clip, segment.index, e.message), completedNames.size, e)
             }
 
             try {
@@ -46,7 +47,7 @@ class Mp4SplitEngine(context: Context) {
                         totalSegments = plan.segments.size,
                         currentSegmentName = pending.displayName,
                         fraction = completedNames.size.toFloat() / plan.segments.size,
-                        message = "正在切割"
+                        message = appContext.getString(R.string.splitting)
                     )
                 )
 
@@ -62,7 +63,7 @@ class Mp4SplitEngine(context: Context) {
                         totalSegments = plan.segments.size,
                         currentSegmentName = pending.displayName,
                         fraction = completedNames.size.toFloat() / plan.segments.size,
-                        message = "已完成 ${completedNames.size} / ${plan.segments.size} 段"
+                        message = appContext.getString(R.string.clips_done, completedNames.size, plan.segments.size)
                     )
                 )
             } catch (cancel: CancellationException) {
@@ -73,7 +74,7 @@ class Mp4SplitEngine(context: Context) {
                 safeClose(pending)
                 exporter.delete(pending.uri)
                 throw Mp4SplitException(
-                    "第 ${segment.index} 段輸出或驗證失敗：${e.message ?: "未知錯誤"}",
+                    appContext.getString(R.string.verify_clip, segment.index, e.message ?: appContext.getString(R.string.unknown)),
                     completedNames.size,
                     e
                 )
@@ -98,13 +99,13 @@ class Mp4SplitEngine(context: Context) {
         try {
             extractor.setDataSource(appContext, info.uri, null)
             if (info.videoTrackIndex !in 0 until extractor.trackCount) {
-                throw IllegalStateException("來源影片軌道已無法讀取。")
+                throw IllegalStateException(appContext.getString(R.string.video_unreadable))
             }
 
             val videoFormat = extractor.getTrackFormat(info.videoTrackIndex)
             val currentMime = videoFormat.getString(MediaFormat.KEY_MIME)
             if (currentMime != info.videoMime) {
-                throw IllegalStateException("來源影片格式在分析後發生變化。")
+                throw IllegalStateException(appContext.getString(R.string.format_changed))
             }
 
             // Seek from the preceding video sync sample for later segments. This gives
@@ -117,7 +118,7 @@ class Mp4SplitEngine(context: Context) {
             }
             info.audioTrackIndices.forEach { track ->
                 if (track !in 0 until extractor.trackCount) {
-                    throw IllegalStateException("來源音訊軌道已無法讀取。")
+                    throw IllegalStateException(appContext.getString(R.string.audio_unreadable))
                 }
                 extractor.selectTrack(track)
             }
@@ -133,7 +134,7 @@ class Mp4SplitEngine(context: Context) {
                 val format = extractor.getTrackFormat(sourceTrack)
                 val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
                 if (mime != "audio/mp4a-latm") {
-                    throw IllegalStateException("不支援的音訊格式：$mime")
+                    throw IllegalStateException(appContext.getString(R.string.unsupported_audio, mime))
                 }
                 outputTrackBySource[sourceTrack] = muxer.addTrack(format)
             }
@@ -173,29 +174,29 @@ class Mp4SplitEngine(context: Context) {
                 val isSelectedOutputTrack = sourceTrack in outputTrackBySource
                 if (isSelectedOutputTrack && sampleTimeUs >= segment.startUs && sampleTimeUs < segment.endUs) {
                     if (flags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) {
-                        throw IllegalStateException("來源包含加密 Sample，無法使用一般 MP4 串流複製。")
+                        throw IllegalStateException(appContext.getString(R.string.encrypted))
                     }
                     if (flags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
-                        throw IllegalStateException("來源包含非完整影格 Sample，無法保證分割後可獨立解碼。")
+                        throw IllegalStateException(appContext.getString(R.string.partial))
                     }
                     val sampleSizeLong = extractor.sampleSize
                     if (sampleSizeLong <= 0L) {
-                        throw IllegalStateException("遇到無效的影音 Sample。")
+                        throw IllegalStateException(appContext.getString(R.string.invalid_sample))
                     }
                     if (sampleSizeLong > MAX_SAMPLE_BYTES) {
-                        throw IllegalStateException("單一影音 Sample 過大，為避免記憶體不足已停止。")
+                        throw IllegalStateException(appContext.getString(R.string.large_sample))
                     }
                     val required = sampleSizeLong.toInt()
                     if (buffer.capacity() < required) buffer = ByteBuffer.allocateDirect(required)
                     buffer.clear()
                     val actualSize = extractor.readSampleData(buffer, 0)
-                    if (actualSize <= 0) throw IllegalStateException("讀取影音 Sample 失敗。")
+                    if (actualSize <= 0) throw IllegalStateException(appContext.getString(R.string.read_sample))
                     buffer.position(0)
                     buffer.limit(actualSize)
 
                     if (sourceTrack == info.videoTrackIndex && !firstVideoSampleWritten) {
                         if (flags and MediaExtractor.SAMPLE_FLAG_SYNC == 0) {
-                            throw IllegalStateException("片段開頭不是 Sync Sample，無法保證獨立解碼。")
+                            throw IllegalStateException(appContext.getString(R.string.not_sync))
                         }
                         firstVideoSampleWritten = true
                     }
@@ -203,7 +204,7 @@ class Mp4SplitEngine(context: Context) {
                     val previousPts = lastWrittenPtsByTrack[sourceTrack]
                     if (previousPts != null && sampleTimeUs < previousPts) {
                         throw IllegalStateException(
-                            "來源軌道時間戳非遞增，MediaMuxer 無法安全複製（可能是 B-frame）。"
+                            appContext.getString(R.string.timestamp_order)
                         )
                     }
                     lastWrittenPtsByTrack[sourceTrack] = sampleTimeUs
@@ -225,7 +226,7 @@ class Mp4SplitEngine(context: Context) {
                             totalSegments = plan.segments.size,
                             currentSegmentName = pending.displayName,
                             fraction = fraction,
-                            message = "正在切割"
+                            message = appContext.getString(R.string.splitting)
                         )
                     )
                 }
@@ -233,7 +234,7 @@ class Mp4SplitEngine(context: Context) {
                 if (!extractor.advance()) break
             }
 
-            if (!firstVideoSampleWritten) throw IllegalStateException("片段沒有可輸出的影片 Sample。")
+            if (!firstVideoSampleWritten) throw IllegalStateException(appContext.getString(R.string.empty_clip))
             if (info.audioTrackIndices.isNotEmpty() && audioTracksPastEnd.isEmpty() && segment.endUs < info.durationUs) {
                 // The scan may still be valid for sparse/oddly interleaved streams, but
                 // it did not observe any audio sample at the right side of the boundary.
@@ -251,7 +252,7 @@ class Mp4SplitEngine(context: Context) {
                 muxer.stop()
                 muxerStarted = false
             } catch (e: Exception) {
-                throw IllegalStateException("MediaMuxer 無法正確完成 MP4 封裝：${e.message}", e)
+                throw IllegalStateException(appContext.getString(R.string.mux_error, e.message), e)
             }
         } finally {
             if (muxer != null) {
@@ -269,9 +270,9 @@ class Mp4SplitEngine(context: Context) {
         val retriever = MediaMetadataRetriever()
         try {
             val descriptor = appContext.contentResolver.openFileDescriptor(uri, "r")
-                ?: throw IllegalStateException("無法重新開啟輸出檔案。")
+                ?: throw IllegalStateException(appContext.getString(R.string.reopen))
             descriptor.use {
-                if (it.statSize <= 0L) throw IllegalStateException("輸出檔案大小為 0。")
+                if (it.statSize <= 0L) throw IllegalStateException(appContext.getString(R.string.empty_file))
             }
             extractor.setDataSource(appContext, uri, null)
             var videoIndex = -1
@@ -287,17 +288,17 @@ class Mp4SplitEngine(context: Context) {
                     audioIndices += index
                 }
             }
-            val videoFormat = outputVideoFormat ?: throw IllegalStateException("輸出檔案沒有影片軌道。")
+            val videoFormat = outputVideoFormat ?: throw IllegalStateException(appContext.getString(R.string.missing_track))
             if (videoFormat.getString(MediaFormat.KEY_MIME) != source.videoMime) {
-                throw IllegalStateException("輸出影片編碼與來源不一致。")
+                throw IllegalStateException(appContext.getString(R.string.codec_mismatch))
             }
             if (videoFormat.getInteger(MediaFormat.KEY_WIDTH) != source.width ||
                 videoFormat.getInteger(MediaFormat.KEY_HEIGHT) != source.height
             ) {
-                throw IllegalStateException("輸出影片解析度與來源不一致。")
+                throw IllegalStateException(appContext.getString(R.string.size_mismatch))
             }
             if (source.hasAudio && audioIndices.size != source.audioTrackIndices.size) {
-                throw IllegalStateException("輸出音訊軌道數量與來源不一致。")
+                throw IllegalStateException(appContext.getString(R.string.audio_mismatch))
             }
 
             extractor.selectTrack(videoIndex)
@@ -310,10 +311,10 @@ class Mp4SplitEngine(context: Context) {
                 if (extractor.sampleSize > 0L) {
                     if (isFirstVideoSample) {
                         if (extractor.sampleTime < 0L) {
-                            throw IllegalStateException("輸出影片第一個 Sample 的時間戳無效。")
+                            throw IllegalStateException(appContext.getString(R.string.first_timestamp))
                         }
                         if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC == 0) {
-                            throw IllegalStateException("輸出影片第一個 Sample 不是 Sync Sample。")
+                            throw IllegalStateException(appContext.getString(R.string.first_sync))
                         }
                         isFirstVideoSample = false
                     }
@@ -321,7 +322,7 @@ class Mp4SplitEngine(context: Context) {
                 }
                 if (!extractor.advance()) break
             }
-            if (videoSampleCount <= 0) throw IllegalStateException("輸出影片沒有可播放的影像資料。")
+            if (videoSampleCount <= 0) throw IllegalStateException(appContext.getString(R.string.no_frames))
 
             if (source.hasAudio) {
                 val audioVerifier = MediaExtractor()
@@ -337,7 +338,7 @@ class Mp4SplitEngine(context: Context) {
                         }
                         if (!audioVerifier.advance()) break
                     }
-                    if (audioSamples <= 0) throw IllegalStateException("來源有音訊，但輸出檔案沒有有效音訊 Sample。")
+                    if (audioSamples <= 0) throw IllegalStateException(appContext.getString(R.string.no_samples))
                 } finally {
                     audioVerifier.release()
                 }
@@ -352,13 +353,13 @@ class Mp4SplitEngine(context: Context) {
                     ?.toLongOrNull()?.times(1_000L) ?: 0L
             } catch (_: Exception) { 0L }
             val actualDurationUs = max(trackDurationUs, metadataDurationUs)
-            if (actualDurationUs <= 0L) throw IllegalStateException("無法驗證輸出影片時長。")
+            if (actualDurationUs <= 0L) throw IllegalStateException(appContext.getString(R.string.verify_duration))
 
             val expected = segment.durationUs
             val tolerance = max(1_500_000L, expected / 10L)
             if (kotlin.math.abs(actualDurationUs - expected) > tolerance) {
                 throw IllegalStateException(
-                    "輸出時長與預期差異過大（預期 ${expected / 1_000_000.0}s，輸出 ${actualDurationUs / 1_000_000.0}s）。"
+                    appContext.getString(R.string.duration_mismatch, expected / 1_000_000.0, actualDurationUs / 1_000_000.0)
                 )
             }
         } finally {

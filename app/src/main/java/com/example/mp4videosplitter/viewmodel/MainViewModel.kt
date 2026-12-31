@@ -1,5 +1,6 @@
 package com.example.mp4videosplitter.viewmodel
 
+import com.example.mp4videosplitter.R
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -57,8 +58,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.value = MainUiState.Failed(
                     info = null,
                     message = when (e) {
-                        is VideoFormatException -> e.message ?: "影片格式不受支援。"
-                        else -> "讀取影片失敗：${e.message ?: "未知錯誤"}"
+                        is VideoFormatException -> e.message ?: getApplication<Application>().getString(R.string.unsupported)
+                        else -> getApplication<Application>().getString(R.string.read_error, e.message ?: getApplication<Application>().getString(R.string.unknown))
                     }
                 )
             }
@@ -72,7 +73,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val plan = when (val result = SplitPlanCalculator.calculate(info, settings)) {
             is PlanResult.Success -> result.plan
             is PlanResult.Failure -> {
-                _uiState.value = MainUiState.Failed(info, result.reason)
+                _uiState.value = MainUiState.Failed(info, getApplication<Application>().getString(result.reason))
                 return
             }
         }
@@ -80,7 +81,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         splitJob = viewModelScope.launch {
             _uiState.value = MainUiState.Running(
                 info,
-                SplitProgress(totalSegments = plan.segments.size, message = "準備切割")
+                SplitProgress(totalSegments = plan.segments.size, message = getApplication<Application>().getString(R.string.preparing))
             )
             try {
                 val result = engine.split(info, plan) { progress ->
@@ -94,13 +95,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Mp4SplitException) {
                 _uiState.value = MainUiState.Failed(
                     info = info,
-                    message = e.message ?: "切割失敗。",
+                    message = e.message ?: getApplication<Application>().getString(R.string.failed),
                     successCount = e.completedCount
                 )
             } catch (e: Exception) {
                 _uiState.value = MainUiState.Failed(
                     info = info,
-                    message = "切割失敗：${e.message ?: "未知錯誤"}"
+                    message = getApplication<Application>().getString(R.string.split_error, e.message ?: getApplication<Application>().getString(R.string.unknown))
                 )
             }
         }

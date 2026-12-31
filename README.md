@@ -1,10 +1,75 @@
 # MP4 Video Splitter
 
+[繁體中文](#zh-tw) · [简体中文](#zh-cn) · [English](#en) · [日本語](#ja)
+
+[GitHub Pre-releases](https://github.com/7mentori/MP4VideoSplitter/releases) · Android 10+ · v1.1.0-beta.3
+
+<a id="zh-tw"></a>
+## 繁體中文
+
+**安裝**　從上方發行頁下載 Beta 3 的 APK。此版更換簽章，已安裝 v1.0.1 時，請先備份重要影片並解除安裝舊版。Beta 1、2 的「MP4 Splitter Beta」可與新版並存。
+
+**使用方式**　選擇 MP4，預覽後依段數均分或指定每段秒數。確認時間軸後按「開始切割」。請保持畫面開啟並留在 App 內，完成後到 `Movies/VideoSplitter/` 查看影片。
+
+**語言與外觀**　預設跟隨系統語言和淺色／深色模式。Android 13 以上可在系統的應用程式語言設定中單獨指定。未支援的語言會使用英文。
+
+<a id="zh-cn"></a>
+## 简体中文
+
+**安装**　从上方发布页下载 Beta 3 的 APK。此版本已更换签名。如果安装了 v1.0.1，请先备份重要视频并卸载旧版。Beta 1、2 的 MP4 Splitter Beta 可与新版共存。
+
+1. 选择一段 MP4，预览并点击文件名查看详情。支持单个 H.264 或 H.265 视频轨道，以及可选的 AAC 音轨。
+2. 按段数均分（2–10 段）或指定每段时长。分割点会对齐关键帧，因此时长可能略有差异。末尾不足一段的部分仍会保留。
+3. 查看时间轴，点击「开始分割」。音视频直接复制，无需重新编码。结果保存在 `Movies/VideoSplitter/`。
+4. 分割时请保持屏幕开启并留在应用内。取消或切换应用会保留已完成的片段，删除未完成的片段。时间戳倒退或关键帧不足时，应用会停止分割。
+
+界面跟随系统语言和浅色／深色模式。Android 13 及以上可在系统的应用语言设置中单独选择。未支持的语言使用英文。编译和测试命令见下方。
+
+<a id="en"></a>
+## English
+
+**Install** the Beta 3 APK from the releases page above. The signing key changed. If you have v1.0.1, back up important videos and uninstall it first. Beta 1 and 2 use a separate app called MP4 Splitter Beta and can stay installed.
+
+1. Choose an MP4, preview it and tap its name for details. The app supports one H.264 or H.265 video track and optional AAC audio.
+2. Choose 2–10 equal parts or set a clip length in seconds. Cuts snap to keyframes, so durations may vary. The last clip includes any remaining time.
+3. Check the timeline and tap **Start splitting**. The app copies the original streams without re-encoding and saves clips to `Movies/VideoSplitter/`.
+4. Keep the app visible and the screen on. Cancelling or switching apps keeps completed clips and discards the unfinished clip. The app stops if timestamps go backwards or too few keyframes are available.
+
+The interface follows the system language and light or dark theme. On Android 13+, choose a language in the system app language settings. Unsupported languages fall back to English. See the build and test commands below.
+
+<a id="ja"></a>
+## 日本語
+
+**インストール**　上のリリースページから Beta 3 の APK をダウンロードしてください。署名鍵が変わったため、v1.0.1 をお使いの場合は大切な動画をバックアップし、旧版をアンインストールしてください。Beta 1、2 の MP4 Splitter Beta は併用できます。
+
+1. MP4 を選択し、プレビューします。ファイル名をタップすると詳細を確認できます。映像は H.264 または H.265 の 1 トラック、音声は AAC または音声なしに対応しています。
+2. 均等に分割（2～10 本）するか、長さを秒単位で指定します。キーフレームに合わせるため、各区間の長さには多少の差が出ます。余った部分も保存されます。
+3. タイムラインを確認して「分割を開始」をタップします。再エンコードせずに `Movies/VideoSplitter/` に保存します。
+4. 処理中は画面を消さず、アプリを開いたままにしてください。中止やアプリの切り替え時には、完了した動画を残し、処理中の動画を削除します。タイムスタンプの逆行やキーフレーム不足があると分割を停止します。
+
+言語とライト／ダークモードはシステム設定に従います。Android 13 以降ではシステム設定でアプリの言語を選べます。未対応の言語では英語で表示します。ビルドとテストのコマンドは以下のとおりです。
+
+## 建置與測試 · 构建和测试 · Build and test · ビルドとテスト
+
+JDK 17+ · Android SDK 37 · Gradle 9.7.0
+
+```bash
+gradle :app:testDebugUnitTest :app:assembleDebug
+gradle :app:assembleRelease
+```
+
+Debug APK → `app/build/outputs/apk/debug/app-debug.apk`
+
+Release signing · 發行簽章 · 发布签名 · 署名設定 → `~/.gradle/gradle.properties`
+`MP4SPLITTER_STORE_FILE`, `MP4SPLITTER_STORE_PASSWORD`, `MP4SPLITTER_KEY_ALIAS`, `MP4SPLITTER_KEY_PASSWORD`
+
+## 技術說明（繁體中文）
+
 繁體中文 Android MP4 影片分割工具。此專案依照需求採用 Android 原生 `MediaExtractor` + `MediaMuxer` 串流複製，不進行影片或音訊重新編碼。
 
 ## 預覽版
 
-GitHub Pre-release 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預覽版使用獨立套件名稱 `com.example.mp4videosplitter.preview` 與本機測試簽章，可與 v1.0.1 共存。兩者都輸出至 `Movies/VideoSplitter/`。
+Beta 1、2 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預覽版使用獨立套件名稱 `com.example.mp4videosplitter.preview` 與本機測試簽章。Beta 3 起使用 `com.example.mp4videosplitter` 和新的專用發行簽章。
 
 使用 `gradle :app:assemblePreview` 建置預覽版。正式版使用 `:app:assembleRelease`，簽章設定從使用者的 `~/.gradle/gradle.properties` 讀取 `MP4SPLITTER_STORE_FILE`、`MP4SPLITTER_STORE_PASSWORD`、`MP4SPLITTER_KEY_ALIAS`、`MP4SPLITTER_KEY_PASSWORD`。請勿將金鑰或密碼提交到版本庫。
 
@@ -12,7 +77,7 @@ GitHub Pre-release 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預
 
 | 項目 | 版本 / 設定 |
 |---|---|
-| App | MP4 Video Splitter 1.1.0-beta.2 |
+| App | MP4 Video Splitter 1.1.0-beta.3 |
 | Kotlin | 2.4.21 |
 | Android Gradle Plugin | 9.3.1 |
 | Gradle | 9.7.0 |
@@ -56,8 +121,6 @@ GitHub Pre-release 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預
 4. Android Studio 選擇 **Open**，開啟 `MP4VideoSplitter` 專案根目錄（包含 `settings.gradle.kts` 的資料夾）。
 5. 允許 Gradle Sync 下載 Android Gradle Plugin、Kotlin Plugin、Compose、Media3 及其他相依套件。
 
-> 此交付環境沒有 Android SDK、Gradle 執行檔或 `android.jar`，且無法連線下載建置套件。因此本次無法在此環境執行 Gradle Sync、`assembleDebug`、單元測試或產生 APK。此專案 ZIP 是原始碼交付，不是已驗證可編譯的 APK 交付。
-
 ## 建置 Debug APK
 
 在 Android Studio：
@@ -69,13 +132,13 @@ GitHub Pre-release 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預
 
    `app/build/outputs/apk/debug/app-debug.apk`
 
-若在有 Gradle 9.5.0 的命令列環境：
+若在有 Gradle 9.7.0 的命令列環境：
 
 ```bash
 gradle :app:assembleDebug
 ```
 
-本專案 ZIP 目前不含 Gradle Wrapper JAR，因執行環境沒有預先安裝的 Wrapper JAR 且無法下載。可使用 Android Studio 的 Gradle 安裝／同步功能，或在已安裝 Gradle 9.5.0 的環境執行上述指令。
+本專案未附 Gradle Wrapper，請使用已安裝的 Gradle。
 
 ## 安裝與驗收
 

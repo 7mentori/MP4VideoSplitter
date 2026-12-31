@@ -1,5 +1,6 @@
 package com.example.mp4videosplitter.media
 
+import com.example.mp4videosplitter.R
 import com.example.mp4videosplitter.model.PlanResult
 import com.example.mp4videosplitter.model.SegmentPlan
 import com.example.mp4videosplitter.model.SplitMode
@@ -17,7 +18,7 @@ object SplitPlanCalculator {
     /** Pure planning entry point, also used by JVM unit tests without Android media classes. */
     fun calculate(durationUs: Long, keyframeTimesUs: List<Long>, settings: SplitSettings): PlanResult {
         val duration = durationUs
-        if (duration <= 0L) return PlanResult.Failure("無法取得有效的影片總時長。")
+        if (duration <= 0L) return PlanResult.Failure(R.string.bad_duration)
 
         val keyframes = keyframeTimesUs.asSequence()
             .filter { it >= 0L && it < duration }
@@ -26,13 +27,13 @@ object SplitPlanCalculator {
             .toList()
 
         if (keyframes.isEmpty()) {
-            return PlanResult.Failure("找不到可用的影片關鍵影格，無法安全切割。")
+            return PlanResult.Failure(R.string.no_keyframes)
         }
 
         // A stream-copy output must begin with a sync sample. A non-zero first keyframe
         // would leave the opening portion without a decodable entry point.
         if (keyframes.first() > 100_000L) {
-            return PlanResult.Failure("來源影片開頭沒有足夠接近 0 秒的關鍵影格，為避免輸出黑畫面，已停止切割。")
+            return PlanResult.Failure(R.string.late_start)
         }
 
         val idealBoundaries = when (settings.mode) {
@@ -67,7 +68,7 @@ object SplitPlanCalculator {
         val aligned = idealBoundaries.map { ideal -> nearestKeyframe(keyframes, ideal) }
         val ordered = aligned.distinct().sorted()
         if (ordered.size != idealBoundaries.size) {
-            return PlanResult.Failure("來源影片的關鍵影格太稀疏，無法產生指定數量的獨立片段。請減少段數或調整每段時長。")
+            return PlanResult.Failure(R.string.sparse)
         }
 
         val idealGap = when (settings.mode) {
@@ -80,14 +81,13 @@ object SplitPlanCalculator {
         }
         if (tooFar != null) {
             return PlanResult.Failure(
-                "來源影片的關鍵影格間隔過長，無法在合理誤差內對齊切割點。" +
-                    "請改用較少段數或較長的每段時長。"
+                R.string.far_keyframes
             )
         }
 
         val allBoundaries = listOf(0L) + ordered + duration
         if (allBoundaries.zipWithNext().any { (a, b) -> b - a < MIN_SEGMENT_US }) {
-            return PlanResult.Failure("對齊關鍵影格後會產生過短或重疊的片段，已停止切割。")
+            return PlanResult.Failure(R.string.overlap)
         }
 
         val segments = allBoundaries.zipWithNext().mapIndexed { index, pair ->

@@ -1,5 +1,6 @@
 package com.example.mp4videosplitter.data
 
+import com.example.mp4videosplitter.R
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -38,24 +39,24 @@ class MediaStoreExporter(private val context: Context) {
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = resolver.insert(collection, values)
-                ?: throw IllegalStateException("無法在 Movies/VideoSplitter 建立輸出檔案。")
+                ?: throw IllegalStateException(context.getString(R.string.create_output))
 
             try {
                 val descriptor = resolver.openFileDescriptor(uri, "rw")
-                    ?: throw IllegalStateException("無法開啟輸出檔案供寫入。")
+                    ?: throw IllegalStateException(context.getString(R.string.write_output))
                 return PendingMediaOutput(uri, candidate, descriptor)
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)
                 throw e
             }
         }
-        throw IllegalStateException("找不到可用的輸出檔名，請檢查目的資料夾。")
+        throw IllegalStateException(context.getString(R.string.no_filename))
     }
 
     fun publish(uri: Uri) {
         val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
         val updated = resolver.update(uri, values, null, null)
-        if (updated <= 0) throw IllegalStateException("輸出檔案驗證成功，但無法公開至相簿。")
+        if (updated <= 0) throw IllegalStateException(context.getString(R.string.publish_error))
     }
 
     fun delete(uri: Uri) {
@@ -86,7 +87,7 @@ class MediaStoreExporter(private val context: Context) {
             selection,
             arrayOf(name, relativePath),
             null
-        ) ?: throw IllegalStateException("無法檢查輸出檔名是否重複。")
+        ) ?: throw IllegalStateException(context.getString(R.string.check_name))
         return cursor.use { it.moveToFirst() }
     }
 }

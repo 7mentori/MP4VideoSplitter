@@ -1,5 +1,6 @@
 package com.example.mp4videosplitter.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -103,16 +104,16 @@ fun MainScreen(
     if (showCancelDialog && isRunning) {
         AlertDialog(
             onDismissRequest = { showCancelDialog = false },
-            title = { Text("確定取消影片切割嗎？") },
-            text = { Text("已完成的片段將會保留，尚未完成的片段將會刪除。") },
+            title = { Text(stringResource(R.string.cancel_title)) },
+            text = { Text(stringResource(R.string.cancel_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     showCancelDialog = false
                     onCancelSplit()
-                }) { Text("確定取消") }
+                }) { Text(stringResource(R.string.confirm_cancel)) }
             },
             dismissButton = {
-                TextButton(onClick = { showCancelDialog = false }) { Text("繼續切割") }
+                TextButton(onClick = { showCancelDialog = false }) { Text(stringResource(R.string.resume_split)) }
             }
         )
     }
@@ -140,8 +141,8 @@ fun MainScreen(
 
                         if (!info.hasAudio) {
                             MessageCard(
-                                title = "來源沒有音訊軌道",
-                                message = "輸出片段將只包含影片，不會額外建立音訊。",
+                                title = stringResource(R.string.silent),
+                                message = stringResource(R.string.silent_body),
                                 isError = false
                             )
                         }
@@ -156,7 +157,7 @@ fun MainScreen(
                         if (planResult is PlanResult.Success) {
                             PlanSummary(info, settings, planResult)
                         } else if (planResult is PlanResult.Failure) {
-                            MessageCard("無法建立切割計畫", planResult.reason, isError = true)
+                            MessageCard(stringResource(R.string.plan_error), stringResource(planResult.reason), isError = true)
                         }
 
                         when (state) {
@@ -164,33 +165,33 @@ fun MainScreen(
                                 SplitProgressPanel(state.progress)
                                 OutlinedButton(
                                     onClick = { showCancelDialog = true },
-                                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                                     enabled = true
-                                ) { Text("取消切割") }
+                                ) { Text(stringResource(R.string.cancel_split)) }
                             }
                             is MainUiState.Completed -> {
                                 MessageCard(
-                                    title = "影片切割完成！",
-                                    message = "成功輸出 ${state.successCount} 支影片\n儲存位置：Movies/VideoSplitter/",
+                                    title = stringResource(R.string.done),
+                                    message = stringResource(R.string.exported, state.successCount),
                                     isError = false
                                 )
                                 OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
-                                    Text("返回待切割狀態")
+                                    Text(stringResource(R.string.reset_split))
                                 }
                             }
                             is MainUiState.Cancelled -> {
                                 MessageCard(
-                                    title = "已取消切割",
-                                    message = "已保留 ${state.successCount} 支完成的影片，未完成的片段已清除。",
+                                    title = stringResource(R.string.cancelled),
+                                    message = stringResource(R.string.kept_clips, state.successCount),
                                     isError = false
                                 )
                             }
                             is MainUiState.Failed -> {
                                 MessageCard(
-                                    title = if (state.successCount > 0) "切割中止（部分完成）" else "切割失敗",
+                                    title = if (state.successCount > 0) stringResource(R.string.partial_success) else stringResource(R.string.failed),
                                     message = buildString {
                                         append(state.message)
-                                        if (state.successCount > 0) append("\n已保留 ${state.successCount} 支成功輸出的影片。")
+                                        if (state.successCount > 0) append(stringResource(R.string.saved_count, state.successCount))
                                     },
                                     isError = true
                                 )
@@ -201,14 +202,14 @@ fun MainScreen(
                         if (!isRunning && state !is MainUiState.Completed && planResult is PlanResult.Success) {
                             Button(
                                 onClick = { onStartSplit(settings) },
-                                modifier = Modifier.fillMaxWidth().height(58.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
                                 shape = RoundedCornerShape(16.dp),
                                 enabled = true,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
                                 Icon(Icons.Outlined.ContentCut, null, Modifier.padding(end = 10.dp).size(20.dp))
                                 Text(
-                                    if (state is MainUiState.Cancelled || state is MainUiState.Failed) "重新開始切割" else "開始切割",
+                                    if (state is MainUiState.Cancelled || state is MainUiState.Failed) stringResource(R.string.retry) else stringResource(R.string.start_split),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -222,11 +223,11 @@ fun MainScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !isRunning
-                        ) { Text("更換影片") }
+                        ) { Text(stringResource(R.string.change_video)) }
                     }
                     state is MainUiState.Failed -> {
-                        MessageCard("無法載入影片", state.message, isError = true)
-                        Button(onClick = onChooseVideo, modifier = Modifier.fillMaxWidth()) { Text("重新選擇影片") }
+                        MessageCard(stringResource(R.string.load_failed), state.message, isError = true)
+                        Button(onClick = onChooseVideo, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.choose_again)) }
                     }
                 }
 
@@ -268,9 +269,9 @@ private fun EmptyPanel(onChooseVideo: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Image(painterResource(R.drawable.clip_landscape), null, Modifier.fillMaxWidth().heightIn(max = 192.dp))
-            Text("分割 MP4 影片", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.headline), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "依段數均分，或指定每段時長。\n保留原始畫質，不重新編碼。",
+                stringResource(R.string.intro),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -278,9 +279,9 @@ private fun EmptyPanel(onChooseVideo: () -> Unit) {
             Button(onClick = onChooseVideo, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp)) {
                 Icon(Icons.Outlined.Add, null, Modifier.padding(end = 8.dp))
-                Text("選擇影片", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.choose_video), style = MaterialTheme.typography.titleMedium)
             }
-            Text("支援 H.264 / H.265 + AAC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.formats), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -294,8 +295,8 @@ private fun LoadingPanel() {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             CircularProgressIndicator()
-            Text("正在分析影片與關鍵影格…", style = MaterialTheme.typography.bodyLarge)
-            Text("長影片可能需要較長的分析時間。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.analyzing), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.long_video), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -317,15 +318,15 @@ private fun VideoInfoPanel(info: VideoInfo) {
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    if (expanded) "收合影片資訊" else "展開影片資訊", tint = MaterialTheme.colorScheme.primary)
+                    if (expanded) stringResource(R.string.collapse_info) else stringResource(R.string.expand_info), tint = MaterialTheme.colorScheme.primary)
             }
             if (!expanded) return@Column
-            InfoRow("總長度", TimeFormatter.formatUs(info.durationUs))
-            InfoRow("解析度", "${info.width} × ${info.height}")
-            InfoRow("影片編碼", if (info.videoMime == "video/hevc") "H.265 / HEVC" else "H.264 / AVC")
-            InfoRow("幀率", info.frameRate?.let { "%.2f fps".format(it) } ?: "來源未提供")
-            InfoRow("音訊", if (info.hasAudio) info.audioMimeTypes.joinToString { "AAC" } else "無音訊")
-            InfoRow("方向", "${info.rotationDegrees}°")
+            InfoRow(stringResource(R.string.duration), TimeFormatter.formatUs(info.durationUs))
+            InfoRow(stringResource(R.string.resolution), "${info.width} × ${info.height}")
+            InfoRow(stringResource(R.string.codec), if (info.videoMime == "video/hevc") "H.265 / HEVC" else "H.264 / AVC")
+            InfoRow(stringResource(R.string.fps), info.frameRate?.let { "%.2f fps".format(it) } ?: stringResource(R.string.unavailable))
+            InfoRow(stringResource(R.string.audio), if (info.hasAudio) info.audioMimeTypes.joinToString { "AAC" } else stringResource(R.string.no_audio))
+            InfoRow(stringResource(R.string.rotation), "${info.rotationDegrees}°")
         }
     }
 }
@@ -356,7 +357,7 @@ private fun PlanSummary(info: VideoInfo, settings: SplitSettings, result: PlanRe
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("預計輸出 ${segmentCount} 支影片", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(stringResource(R.string.output_count, segmentCount), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             val primary = MaterialTheme.colorScheme.primary
             val secondary = MaterialTheme.colorScheme.secondary
             Canvas(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(10.dp)) {
@@ -375,13 +376,13 @@ private fun PlanSummary(info: VideoInfo, settings: SplitSettings, result: PlanRe
                 }
             }
             when (settings.mode) {
-                SplitMode.EQUAL_PARTS -> Text("每段理想時長約 ${TimeFormatter.formatUs(mainDuration)}")
-                SplitMode.FIXED_INTERVAL -> Text("每段設定 ${TimeFormatter.formatSeconds(settings.intervalSeconds)}")
+                SplitMode.EQUAL_PARTS -> Text(stringResource(R.string.ideal_length, TimeFormatter.formatUs(mainDuration)))
+                SplitMode.FIXED_INTERVAL -> Text(stringResource(R.string.fixed_length, TimeFormatter.formatSeconds(settings.intervalSeconds)))
             }
-            if (showRemainder) Text("最後一段約 ${TimeFormatter.formatUs(lastDuration)}")
+            if (showRemainder) Text(stringResource(R.string.last_length, TimeFormatter.formatUs(lastDuration)))
             if (plan.alignedBoundaryTimesUs.isNotEmpty()) {
                 Text(
-                    "切割位置已依來源關鍵影格調整。",
+                    stringResource(R.string.aligned),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )

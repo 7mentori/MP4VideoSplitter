@@ -1,5 +1,7 @@
 package com.example.mp4videosplitter.ui
 
+import com.example.mp4videosplitter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,17 +132,17 @@ fun VideoPlayer(info: VideoInfo, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     FilledIconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isPlaying) "暫停" else "播放"
+                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play)
                         )
                     }
-                    Text(if (isPlaying) "播放中" else "影片預覽", style = MaterialTheme.typography.labelLarge)
+                    Text(if (isPlaying) stringResource(R.string.playing) else stringResource(R.string.preview_video), style = MaterialTheme.typography.labelLarge)
                 }
                 Text(
-                    "總長度 ${TimeFormatter.formatUs(if (durationMs > 0L) durationMs * 1_000L else info.durationUs)}",
+                    stringResource(R.string.total_length, TimeFormatter.formatUs(if (durationMs > 0L) durationMs * 1_000L else info.durationUs)),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

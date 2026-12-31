@@ -5,7 +5,7 @@ data class SplitProgress(
     val totalSegments: Int = 0,
     val currentSegmentName: String = "",
     val fraction: Float = 0f,
-    val message: String = "準備中"
+    val message: String = ""
 )
 
 sealed interface MainUiState {

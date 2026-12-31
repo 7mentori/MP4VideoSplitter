@@ -1,5 +1,7 @@
 package com.example.mp4videosplitter.ui
 
+import com.example.mp4videosplitter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,9 +31,9 @@ fun SplitProgressPanel(progress: SplitProgress, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("正在切割影片", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.running), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("第 ${(progress.completedSegments + 1).coerceAtMost(progress.totalSegments)} / ${progress.totalSegments} 段")
+                Text(stringResource(R.string.clip_progress, (progress.completedSegments + 1).coerceAtMost(progress.totalSegments), progress.totalSegments))
                 Text("${(progress.fraction.coerceIn(0f, 1f) * 100).toInt()}%", color = MaterialTheme.colorScheme.primary)
             }
             LinearProgressIndicator(

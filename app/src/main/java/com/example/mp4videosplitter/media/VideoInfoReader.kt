@@ -1,5 +1,6 @@
 package com.example.mp4videosplitter.media
 
+import com.example.mp4videosplitter.R
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -19,7 +20,7 @@ class VideoInfoReader(
         val displayName = queryDisplayName(context, uri)
         val sourceSize = querySize(context, uri)
         val declaredMime = try { resolver.getType(uri)?.lowercase(Locale.ROOT) } catch (_: SecurityException) {
-            throw VideoFormatException("無法讀取所選影片的 URI 權限，請重新選取檔案。")
+            throw VideoFormatException(context.getString(R.string.access))
         }
         val mp4ByName = displayName.endsWith(".mp4", ignoreCase = true)
         val isMp4 = when (declaredMime) {
@@ -28,7 +29,7 @@ class VideoInfoReader(
             else -> false
         }
         if (!isMp4) {
-            throw VideoFormatException("所選檔案不是 MP4 影片（目前類型：${declaredMime ?: "未知"}）。請重新選擇 MP4。")
+            throw VideoFormatException(context.getString(R.string.not_mp4, declaredMime ?: context.getString(R.string.unknown)))
         }
 
         val extractor = MediaExtractor()
@@ -47,31 +48,31 @@ class VideoInfoReader(
                 }
             }
 
-            if (videoTracks.isEmpty()) throw VideoFormatException("來源檔案沒有可用的影片軌道。")
-            if (videoTracks.size != 1) throw VideoFormatException("目前不支援含有多個影片軌道的 MP4。")
+            if (videoTracks.isEmpty()) throw VideoFormatException(context.getString(R.string.no_video))
+            if (videoTracks.size != 1) throw VideoFormatException(context.getString(R.string.multi_video))
 
             val (videoIndex, videoFormat) = videoTracks.single()
             val videoMime = videoFormat.getString(MediaFormat.KEY_MIME).orEmpty()
             if (videoMime !in setOf("video/avc", "video/hevc")) {
-                throw VideoFormatException("目前僅支援 H.264（AVC）及 H.265（HEVC）影片。來源格式：$videoMime")
+                throw VideoFormatException(context.getString(R.string.video_format, videoMime))
             }
             if (!videoFormat.containsKey("csd-0") || videoFormat.getByteBuffer("csd-0") == null) {
-                throw VideoFormatException("影片缺少必要的 Codec Specific Data（SPS/PPS 或 VPS/SPS/PPS），無法安全封裝。")
+                throw VideoFormatException(context.getString(R.string.codec_data))
             }
 
             audioTracks.forEach { (_, format) ->
                 val audioMime = format.getString(MediaFormat.KEY_MIME).orEmpty()
                 if (audioMime != "audio/mp4a-latm") {
-                    throw VideoFormatException("目前僅支援 AAC 音訊。來源音訊格式：$audioMime")
+                    throw VideoFormatException(context.getString(R.string.audio_format, audioMime))
                 }
                 if (!format.containsKey("csd-0") || format.getByteBuffer("csd-0") == null) {
-                    throw VideoFormatException("AAC 音訊軌道缺少必要的 Codec Specific Data。")
+                    throw VideoFormatException(context.getString(R.string.aac_data))
                 }
             }
 
             val width = videoFormat.intOrNull(MediaFormat.KEY_WIDTH) ?: 0
             val height = videoFormat.intOrNull(MediaFormat.KEY_HEIGHT) ?: 0
-            if (width <= 0 || height <= 0) throw VideoFormatException("無法取得有效的影片解析度。")
+            if (width <= 0 || height <= 0) throw VideoFormatException(context.getString(R.string.bad_resolution))
 
             val formatDuration = videoFormat.longOrNull(MediaFormat.KEY_DURATION) ?: 0L
             val metadataDuration: Long
@@ -83,11 +84,11 @@ class VideoInfoReader(
                 rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
                     ?.toIntOrNull()?.let { ((it % 360) + 360) % 360 } ?: 0
             } catch (_: RuntimeException) {
-                throw VideoFormatException("無法讀取 MP4 中繼資料，檔案可能損壞或不受支援。")
+                throw VideoFormatException(context.getString(R.string.metadata))
             }
 
             val durationUs = maxOf(formatDuration, metadataDuration)
-            if (durationUs <= 0L) throw VideoFormatException("無法取得影片總時長。")
+            if (durationUs <= 0L) throw VideoFormatException(context.getString(R.string.read_duration))
 
             val frameRate = videoFormat.intOrNull(MediaFormat.KEY_FRAME_RATE)?.toFloat()
                 ?: videoFormat.getFloatOrNull(MediaFormat.KEY_FRAME_RATE)
@@ -96,13 +97,11 @@ class VideoInfoReader(
                 keyframeScanner.scan(context, uri, videoIndex, audioTracks.map { it.first })
             } catch (e: NonMonotonicPresentationTimestampException) {
                 throw VideoFormatException(
-                    "來源影片偵測到非遞增的 Sample 時間戳（可能包含 B-frame）。" +
-                        "Android MediaExtractor／MediaMuxer 無法透過此串流複製流程可靠保留獨立 DTS/PTS，" +
-                        "為避免輸出損壞影片，已停止處理。請改用能保留原始 DTS/CTS 的 MP4 remux 工具。",
+                    context.getString(R.string.b_frames),
                     e
                 )
             }
-            if (keyframes.isEmpty()) throw VideoFormatException("找不到影片關鍵影格。")
+            if (keyframes.isEmpty()) throw VideoFormatException(context.getString(R.string.missing_frames))
 
             VideoInfo(
                 uri = uri,
@@ -122,9 +121,9 @@ class VideoInfoReader(
         } catch (e: VideoFormatException) {
             throw e
         } catch (e: SecurityException) {
-            throw VideoFormatException("無法讀取所選影片的存取權限，請重新選取檔案。", e)
+            throw VideoFormatException(context.getString(R.string.access), e)
         } catch (e: Exception) {
-            throw VideoFormatException("讀取影片失敗：${e.message ?: "未知錯誤"}", e)
+            throw VideoFormatException(context.getString(R.string.read_error, e.message ?: context.getString(R.string.unknown)), e)
         } finally {
             try { retriever.release() } catch (_: Exception) { }
             extractor.release()

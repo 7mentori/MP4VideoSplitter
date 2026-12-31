@@ -1,5 +1,7 @@
 package com.example.mp4videosplitter.ui
 
+import com.example.mp4videosplitter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +49,7 @@ fun SplitModePanel(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("切割方式", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.mode), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val colors = MaterialTheme.colorScheme
             Row(Modifier.fillMaxWidth().selectableGroup()
                 .background(colors.surfaceVariant, RoundedCornerShape(16.dp)).padding(4.dp)) {
@@ -61,7 +63,7 @@ fun SplitModePanel(
                             }.padding(6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (mode == SplitMode.EQUAL_PARTS) "依段數均分" else "指定時長",
+                        Text(if (mode == SplitMode.EQUAL_PARTS) stringResource(R.string.equal) else stringResource(R.string.interval),
                             style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                             color = if (selected) colors.onPrimary else colors.onSurfaceVariant)
                     }
@@ -74,8 +76,8 @@ fun SplitModePanel(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("切割段數", style = MaterialTheme.typography.bodyLarge)
-                        Text("${settings.segmentCount} 段", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.clip_count), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.count_value, settings.segmentCount), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     Slider(
                         value = settings.segmentCount.coerceIn(2, 10).toFloat(),
@@ -85,7 +87,7 @@ fun SplitModePanel(
                         enabled = enabled
                     )
                     Text(
-                        "依影片總長度平均分配，各段實際長度會依關鍵影格微調。",
+                        stringResource(R.string.equal_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -95,8 +97,8 @@ fun SplitModePanel(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("每段時長", style = MaterialTheme.typography.bodyLarge)
-                        Text("${interval} 秒", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.clip_length), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.seconds, interval), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     if (maxIntervalSeconds > 1) {
                         Slider(
@@ -107,10 +109,10 @@ fun SplitModePanel(
                             enabled = enabled
                         )
                     } else {
-                        Text("這支影片不足 1 秒，將完整輸出為一段。", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.short_video), style = MaterialTheme.typography.bodySmall)
                     }
                     Text(
-                        "最後不足指定時長的部分會保留為最後一段。",
+                        stringResource(R.string.remainder),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
