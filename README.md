@@ -12,7 +12,7 @@ GitHub Pre-release 的 `*-preview.apk` 會顯示為「MP4 Splitter Beta」。預
 
 | 項目 | 版本 / 設定 |
 |---|---|
-| App | MP4 Video Splitter 1.1.0-beta.1 |
+| App | MP4 Video Splitter 1.1.0-beta.2 |
 | Kotlin | 2.4.21 |
 | Android Gradle Plugin | 9.3.1 |
 | Gradle | 9.7.0 |

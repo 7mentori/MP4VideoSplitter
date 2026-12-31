@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Rounded play mark split along the cut line. -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M34,35 C34,29 39,26 44,29 L60,38 L42,80 C38,81 34,78 34,73 Z"/>
+    <path android:fillColor="#70FFE1"
+        android:pathData="M65,41 L81,50 Q87,54 81,59 L50,77 Z"/>
+</vector>

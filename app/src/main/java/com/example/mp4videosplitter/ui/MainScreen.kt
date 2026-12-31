@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -243,8 +244,11 @@ fun MainScreen(
 @Composable
 private fun Header() {
     Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primary) {
-            Icon(Icons.Outlined.ContentCut, null, Modifier.padding(11.dp).size(22.dp))
+        Surface(shape = RoundedCornerShape(14.dp)) {
+            Box(Modifier.size(44.dp)) {
+                Image(painterResource(R.drawable.launcher_background), null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.launcher_foreground), null, Modifier.fillMaxSize().scale(1.18f))
+            }
         }
         Text("MP4 Video Splitter", Modifier.padding(start = 12.dp),
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
