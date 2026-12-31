@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 108 108">
+  <title>MP4 Video Splitter</title>
+  <defs>
+    <linearGradient id="indigo" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="85" y2="98">
+      <stop stop-color="#7972FF"/>
+      <stop offset=".5" stop-color="#4943D8"/>
+      <stop offset="1" stop-color="#192076"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="32" fill="url(#indigo)"/>
+  <g transform="translate(54 54) scale(1.18) translate(-54 -54)">
+    <path fill="#FFFFFF" d="M34,35 C34,29 39,26 44,29 L60,38 L42,80 C38,81 34,78 34,73 Z"/>
+    <path fill="#70FFE1" d="M65,41 L81,50 Q87,54 81,59 L50,77 Z"/>
+  </g>
+</svg>
